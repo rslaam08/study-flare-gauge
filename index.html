@@ -128,14 +128,6 @@
         </div>
       </div>
     </div>
-
-    <div class="card" style="margin-top:12px">
-      <div class="hd">간단 테스트</div>
-      <div class="bd">
-        <div class="row"><button class="chip" id="runTests">Run Tests</button><span class="note">핵심 동작 검증</span></div>
-        <div class="log" id="testLog" style="max-height:150px"></div>
-      </div>
-    </div>
   </div>
 
   <script type="text/javascript">
@@ -150,7 +142,7 @@
     var MULT=3; var P={};
     for(var li=0;li<L.length;li++){ var l=L[li]; P[l]={}; var keys=['Mv','P','Gr','Gd','M']; for(var ki=0;ki<keys.length;ki++){ var k=keys[ki]; P[l][k]=(REAL[l][k]||0)*MULT } }
 
-    // ===== State ===== (avoid object-literal shorthand)
+    // ===== State =====
     var S={}; S.g=100; S.i=L.length-1; S.end=true; S.t0=null; S.timer=null; S.step=0; S.hist=[]; S.count={}; S.count.Mv=0; S.count.P=0; S.count.Gr=0; S.count.Gd=0; S.count.M=0;
 
     // ===== DOM =====
@@ -158,7 +150,7 @@
     var startLvl=el('startLvl'), btnStart=el('btnStart'), btnEnd=el('btnEnd'), btnReset=el('btnReset'),
         lvlPill=el('lvlPill'), lvlText=el('lvlText'), gbar=el('gbar'), gaugeTxt=el('gaugeTxt'), finalTxt=el('finalTxt'),
         gfill=el('gfill'), log=el('log'), tbody=document.querySelector('#rule tbody'), elapsedTxt=el('elapsedTxt'),
-        countRow=el('countRow'), btnTests=el('runTests'), testLog=el('testLog');
+        countRow=el('countRow');
 
     // ===== Render =====
     var renderRule=function(){
@@ -201,7 +193,7 @@
 
     var end=function(m){ if(S.end) return; S.end=true; clearInterval(S.timer); btnStart.disabled=false; btnEnd.disabled=true; var lv=L[S.i]; finalTxt.textContent=lv; addLog('<b>'+(m?"세션 종료":"END")+'</b> — 최종 Flare 레벨: <b>'+lv+'</b>') };
 
-    // ===== Engine (history-based, no bonus refill) =====
+    // ===== Engine =====
     var apply=function(j){
       if(S.end||!S.t0){ addLog('먼저 <b>시작</b>을 눌러주세요.'); return }
       var before=Math.round(S.g); S.hist.push(j); S.count[j] = (S.count[j]||0)+1;
@@ -211,47 +203,3 @@
       if(rem<0){ setG(0); end(false) } else { S.i=li; setLv(); setG(rem) }
       var downs=prev-S.i; S.step++; renderCount();
       var msg=("0000"+S.step).slice(-4)+'. <b>'+j+'</b> | 게이지 '+before+'→'+Math.round(S.g);
-      if(downs>0){ addLog(msg,'FLOAT DOWN ×'+downs,'float') } else { addLog(msg) }
-    };
-
-    // ===== Bindings (compat) =====
-    (function(){ var btns=document.querySelectorAll('.jud button'); for(var bi=0;bi<btns.length;bi++){ (function(b){ b.addEventListener('click',function(){ apply(b.getAttribute('data-j')) }) })(btns[bi]) } })();
-    btnStart.addEventListener('click',start);
-    btnEnd.addEventListener('click',function(){ end(true) });
-    btnReset.addEventListener('click',function(){
-      end(false);
-      var elapsed=S.t0?fmt(Date.now()-S.t0):'00:00:00';
-      addLog('세션 요약 — 시간:'+elapsed+' | Marv:'+S.count.Mv+' Perf:'+S.count.P+' Great:'+S.count.Gr+' Good:'+S.count.Gd+' Miss:'+S.count.M+' | 최종:'+L[S.i]+' '+Math.round(S.g)+'%');
-      var v=parseInt(startLvl.value,10); S.i=isNaN(v)?L.length-1:v; S.g=100; S.step=0; S.hist=[]; S.count.Mv=0; S.count.P=0; S.count.Gr=0; S.count.Gd=0; S.count.M=0; finalTxt.textContent='-';
-      setLv(); setG(100); elapsedTxt.textContent='00:00:00'; S.t0=null; renderCount();
-    });
-
-    // ===== Tests =====
-    if(btnTests && testLog){
-      var TL=function(msg,ok){ var d=document.createElement('div'); d.innerHTML=(ok?'✅':'❌')+' '+msg+' <span class="tag '+(ok?'ok':'fail')+'">'+(ok?'OK':'FAIL')+'</span>'; testLog.appendChild(d) };
-      var solve=function(startName,hist){
-        var start=L.indexOf(startName);
-        var dmg=function(i){ var s=0; for(var t=0;t<hist.length;t++){ s+=(P[L[i]][hist[t]]||0) } return s };
-        var li=start, rem=100-dmg(li);
-        while(rem<0 && li>0){ li--; rem=100-dmg(li) }
-        var out={}; out.lv=L[li]; out.g=Math.round(rem); return out;
-      };
-      btnTests.addEventListener('click',function(){
-        testLog.innerHTML='';
-        TL('EX: Miss×1 → EX & 10', (function(){ var r=solve('EX',['M']); return r.lv==='EX' && r.g===10 })());
-        TL('EX: Miss×2 → V & 4', (function(){ var r=solve('EX',['M','M']); return r.lv==='V' && r.g===4 })());
-        TL('V: Miss×2 → V & 4', (function(){ var r=solve('V',['M','M']); return r.lv==='V' && r.g===4 })());
-        TL('VI: Miss×1 → VI & 46', (function(){ var r=solve('VI',['M']); return r.lv==='VI' && r.g===46 })());
-        TL('IX: Miss×2 → VIII & 20', (function(){ var r=solve('IX',['M','M']); return r.lv==='VIII' && r.g===20 })());
-        // 추가 테스트 (새로 보강)
-        TL('EX: Good×3 → EX & 10', (function(){ var r=solve('EX',['Gd','Gd','Gd']); return r.lv==='EX' && r.g===10 })());
-        TL('V: Miss×1 → V & 52', (function(){ var r=solve('V',['M']); return r.lv==='V' && r.g===52 })());
-      });
-    }
-
-    // Init
-    setLv(); setG(100);
-  })();
-  </script>
-</body>
-</html>
