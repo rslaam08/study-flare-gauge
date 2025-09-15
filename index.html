@@ -203,3 +203,24 @@
       if(rem<0){ setG(0); end(false) } else { S.i=li; setLv(); setG(rem) }
       var downs=prev-S.i; S.step++; renderCount();
       var msg=("0000"+S.step).slice(-4)+'. <b>'+j+'</b> | 게이지 '+before+'→'+Math.round(S.g);
+      if(downs>0){ addLog(msg,'FLOAT DOWN ×'+downs,'float') } else { addLog(msg) }
+    };
+
+    // ===== Bindings (compat) =====
+    (function(){ var btns=document.querySelectorAll('.jud button'); for(var bi=0;bi<btns.length;bi++){ (function(b){ b.addEventListener('click',function(){ apply(b.getAttribute('data-j')) }) })(btns[bi]) } })();
+    btnStart.addEventListener('click',start);
+    btnEnd.addEventListener('click',function(){ end(true) });
+    btnReset.addEventListener('click',function(){
+      end(false);
+      var elapsed=S.t0?fmt(Date.now()-S.t0):'00:00:00';
+      addLog('세션 요약 — 시간:'+elapsed+' | Marv:'+S.count.Mv+' Perf:'+S.count.P+' Great:'+S.count.Gr+' Good:'+S.count.Gd+' Miss:'+S.count.M+' | 최종:'+L[S.i]+' '+Math.round(S.g)+'%');
+      var v=parseInt(startLvl.value,10); S.i=isNaN(v)?L.length-1:v; S.g=100; S.step=0; S.hist=[]; S.count.Mv=0; S.count.P=0; S.count.Gr=0; S.count.Gd=0; S.count.M=0; finalTxt.textContent='-';
+      setLv(); setG(100); elapsedTxt.textContent='00:00:00'; S.t0=null; renderCount();
+    });
+
+    // Init
+    setLv(); setG(100);
+  })();
+  </script>
+</body>
+</html>;
